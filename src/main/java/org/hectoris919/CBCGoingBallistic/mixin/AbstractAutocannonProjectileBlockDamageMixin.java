@@ -74,7 +74,7 @@ public abstract class AbstractAutocannonProjectileBlockDamageMixin extends Abstr
 				surfaceImpact,
 				canBounce,
 				unbreakable,
-				!this.level().isClientSide,
+				!this.level().isClientSide(),
 				CBCConfigs.server().munitions.baseProjectileBounceChance.getF(),
 				bounceRoll
 		);
@@ -87,7 +87,7 @@ public abstract class AbstractAutocannonProjectileBlockDamageMixin extends Abstr
 
 		state.onProjectileHit(this.level(), state, blockHitResult, this);
 
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			boolean bounced = outcome == ImpactResult.KinematicOutcome.BOUNCE;
 			Vec3 effectNormal;
 			if (bounced) {
@@ -112,7 +112,7 @@ public abstract class AbstractAutocannonProjectileBlockDamageMixin extends Abstr
 			this.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
 		} else if (outcome == ImpactResult.KinematicOutcome.STOP) {
 			this.setProjectileMass(0.0F);
-			if (!this.level().isClientSide) this.impactPos = pos;
+			if (!this.level().isClientSide()) this.impactPos = pos;
 		} else {
 			this.setProjectileMass(Math.max(initialDurabilityMass - impact.durabilityPenalty() / 2.0F, 0.0F));
 		}
@@ -124,6 +124,6 @@ public abstract class AbstractAutocannonProjectileBlockDamageMixin extends Abstr
 		boolean shouldRemove = onImpactRemove
 				|| shatter
 				|| outcome == ImpactResult.KinematicOutcome.STOP;
-		cir.setReturnValue(new ImpactResult(outcome, !this.level().isClientSide && shouldRemove));
+		cir.setReturnValue(new ImpactResult(outcome, !this.level().isClientSide() && shouldRemove));
 	}
 }

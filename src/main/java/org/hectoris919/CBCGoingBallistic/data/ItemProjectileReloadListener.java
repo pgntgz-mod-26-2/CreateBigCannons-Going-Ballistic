@@ -1,18 +1,18 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.hectoris919.CBCGoingBallistic.GoingBallistic;
 import org.jetbrains.annotations.NotNull;
 
@@ -21,27 +21,26 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-public class ItemProjectileReloadListener extends SimpleJsonResourceReloadListener {
-	private static final Gson GSON = new GsonBuilder().create();
+public class ItemProjectileReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 	private static final String DIRECTORY = GoingBallistic.MODID + "/item_projectiles";
 
-	public ItemProjectileReloadListener() { super(GSON, DIRECTORY); }
-	public static void onAddReloadListeners(AddReloadListenerEvent event) { event.addListener(new ItemProjectileReloadListener()); }
+	public ItemProjectileReloadListener() { super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY)); }
+	public static void onAddReloadListeners(AddServerReloadListenersEvent event) { event.addListener(Identifier.fromNamespaceAndPath(GoingBallistic.MODID, "item_projectiles"), new ItemProjectileReloadListener()); }
 
 	@Override
-	protected void apply(java.util.Map<ResourceLocation, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+	protected void apply(java.util.Map<Identifier, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
 		List<ItemProjectileRegistry.Mapping> loaded = new ArrayList<>();
 		Set<String> seenSelectors = new LinkedHashSet<>();
 		int rejected = 0;
 		int loadOrder = 0;
-		for (java.util.Map.Entry<ResourceLocation, JsonElement> file : files.entrySet()) {
+		for (java.util.Map.Entry<Identifier, JsonElement> file : files.entrySet()) {
 			try {
 				JsonObject root = GsonHelper.convertToJsonObject(file.getValue(), file.getKey().toString());
 				JsonObject values = GsonHelper.isObjectNode(root, "values") ? GsonHelper.getAsJsonObject(root, "values") : root;
 				for (java.util.Map.Entry<String, JsonElement> entry : values.entrySet()) {
 					try {
 						ItemStackSelector selector = parseSelector(file.getKey(), entry.getKey());
-						ResourceLocation projectileId;
+						Identifier projectileId;
 						if (entry.getValue().isJsonPrimitive()) {
 							projectileId = parseId(file.getKey(), entry.getValue().getAsString());
 						} else {
@@ -65,7 +64,7 @@ public class ItemProjectileReloadListener extends SimpleJsonResourceReloadListen
 		GoingBallistic.LOGGER.info("Loaded {} Going Ballistic item projectile mappings{}", loaded.size(), rejected > 0 ? "; rejected " + rejected : "");
 	}
 
-	private static ItemStackSelector parseSelector(ResourceLocation fileId, String rawSelector) throws CommandSyntaxException {
+	private static ItemStackSelector parseSelector(Identifier fileId, String rawSelector) throws CommandSyntaxException {
 		try {
 			return ItemStackSelector.parse(rawSelector);
 		} catch (IllegalArgumentException ex) {
@@ -73,15 +72,15 @@ public class ItemProjectileReloadListener extends SimpleJsonResourceReloadListen
 		}
 	}
 
-	private static ResourceLocation parseId(ResourceLocation fileId, String rawId) {
+	private static Identifier parseId(Identifier fileId, String rawId) {
 		try {
-			return ResourceLocation.parse(rawId);
+			return Identifier.parse(rawId);
 		} catch (IllegalArgumentException ex) {
 			throw new JsonParseException("Invalid projectile id '" + rawId + "' in " + fileId, ex);
 		}
 	}
 
-	private static void warnIfUnregistered(ResourceLocation fileId, ResourceLocation itemId, ResourceLocation projectileId) {
+	private static void warnIfUnregistered(Identifier fileId, Identifier itemId, Identifier projectileId) {
 		try {
 			if (BuiltInRegistries.ITEM.getOptional(itemId).isEmpty()) GoingBallistic.LOGGER.warn("Item projectile mapping {} in {} does not match a registered item. Loading it anyway for optional addon compatibility.", itemId, fileId);
 			if (BuiltInRegistries.ENTITY_TYPE.getOptional(projectileId).isEmpty()) GoingBallistic.LOGGER.warn("Item projectile mapping {} -> {} in {} does not match a registered entity type. Loading it anyway for optional addon compatibility.", itemId, projectileId, fileId);

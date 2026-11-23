@@ -1,37 +1,38 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.hectoris919.CBCGoingBallistic.GoingBallistic;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
 
-public class BallisticsParameterReloadListener extends SimpleJsonResourceReloadListener {
-	private static final Gson GSON = new GsonBuilder().create();
+public class BallisticsParameterReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 	private static final String DIRECTORY = GoingBallistic.MODID + "/ballistics_parameters";
 
 	public BallisticsParameterReloadListener() {
-		super(GSON, DIRECTORY);
+		super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY));
 	}
 
-	public static void onAddReloadListeners(AddReloadListenerEvent event) { event.addListener(new BallisticsParameterReloadListener()); }
+	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+		event.addListener(Identifier.fromNamespaceAndPath(GoingBallistic.MODID, "ballistics_parameters"), new BallisticsParameterReloadListener());
+	}
 
 	@Override
-	protected void apply(Map<ResourceLocation, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+	protected void apply(Map<Identifier, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
 		BallisticsParameterRegistry.Builder builder = new BallisticsParameterRegistry.Builder();
 		int loadedFields = 0;
 
-		for (Map.Entry<ResourceLocation, JsonElement> file : files.entrySet()) {
+		for (Map.Entry<Identifier, JsonElement> file : files.entrySet()) {
 			try {
 				JsonObject root = GsonHelper.convertToJsonObject(file.getValue(), file.getKey().toString());
 				JsonObject values = GsonHelper.isObjectNode(root, "values")
@@ -52,7 +53,7 @@ public class BallisticsParameterReloadListener extends SimpleJsonResourceReloadL
 		}
 	}
 
-	private static int parseParameterFile(ResourceLocation fileId, JsonObject json, BallisticsParameterRegistry.Builder builder) {
+	private static int parseParameterFile(Identifier fileId, JsonObject json, BallisticsParameterRegistry.Builder builder) {
 		int count = 0;
 		count += readPositive(json, fileId, "robins_constant_mps", builder::robinsConstantMps);
 		count += readPositive(json, fileId, "velocity_multiplier", builder::velocityMultiplier);
@@ -86,27 +87,27 @@ public class BallisticsParameterReloadListener extends SimpleJsonResourceReloadL
 		return count;
 	}
 
-	private static void warnDeprecatedSableForceDuration(JsonObject json, ResourceLocation fileId) {
+	private static void warnDeprecatedSableForceDuration(JsonObject json, Identifier fileId) {
 		if (json.has("sable_force_duration_seconds")) {
 			GoingBallistic.LOGGER.warn("Ignoring deprecated Going Ballistic parameter sable_force_duration_seconds in {}; Sable's queued point-force API applies the supplied vector directly as an impulse", fileId);
 		}
 	}
 
-	private static void warnDeprecatedParameter(JsonObject json, ResourceLocation fileId, String key) {
+	private static void warnDeprecatedParameter(JsonObject json, Identifier fileId, String key) {
 		if (json.has(key)) {
 			GoingBallistic.LOGGER.warn("Ignoring deprecated Going Ballistic parameter {} in {}; realistic block damage now uses only joules_per_toughness_point", key, fileId);
 		}
 	}
 
-	private static int readPositive(JsonObject json, ResourceLocation fileId, String key, DoubleConsumer setter) {
+	private static int readPositive(JsonObject json, Identifier fileId, String key, DoubleConsumer setter) {
 		return readNumber(json, fileId, key, true, setter);
 	}
 
-	private static int readNonNegative(JsonObject json, ResourceLocation fileId, String key, DoubleConsumer setter) {
+	private static int readNonNegative(JsonObject json, Identifier fileId, String key, DoubleConsumer setter) {
 		return readNumber(json, fileId, key, false, setter);
 	}
 
-	private static int readNumber(JsonObject json, ResourceLocation fileId, String key, boolean strictlyPositive, DoubleConsumer setter) {
+	private static int readNumber(JsonObject json, Identifier fileId, String key, boolean strictlyPositive, DoubleConsumer setter) {
 		if (!json.has(key)) return 0;
 
 		double value = GsonHelper.getAsDouble(json, key);

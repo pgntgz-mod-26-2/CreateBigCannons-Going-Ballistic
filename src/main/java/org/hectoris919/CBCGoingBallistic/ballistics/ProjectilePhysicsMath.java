@@ -1,6 +1,6 @@
 package org.hectoris919.CBCGoingBallistic.ballistics;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import org.hectoris919.CBCGoingBallistic.data.BallisticsParameterRegistry;
 
@@ -26,7 +26,7 @@ public final class ProjectilePhysicsMath {
 		return referenceRadiusMeters(BallisticProjectileHelper.getProjectileId(projectile));
 	}
 
-	public static double referenceRadiusMeters(ResourceLocation projectileId) {
+	public static double referenceRadiusMeters(Identifier projectileId) {
 		if (projectileId == null) return cannonShellRadiusMeters();
 
 		String path = projectileId.getPath();

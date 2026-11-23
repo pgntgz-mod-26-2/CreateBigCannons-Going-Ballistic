@@ -1,35 +1,34 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.hectoris919.CBCGoingBallistic.GoingBallistic;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public class CannonComponentReloadListener extends SimpleJsonResourceReloadListener {
-	private static final Gson GSON = new GsonBuilder().create();
+public class CannonComponentReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 	private static final String DIRECTORY = GoingBallistic.MODID + "/cannon_components";
 
-	public CannonComponentReloadListener() { super(GSON, DIRECTORY); }
-	public static void onAddReloadListeners(AddReloadListenerEvent event) { event.addListener(new CannonComponentReloadListener()); }
+	public CannonComponentReloadListener() { super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY)); }
+	public static void onAddReloadListeners(AddServerReloadListenersEvent event) { event.addListener(Identifier.fromNamespaceAndPath(GoingBallistic.MODID, "cannon_components"), new CannonComponentReloadListener()); }
 
 	@Override
-	protected void apply(Map<ResourceLocation, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
-		Map<ResourceLocation, CannonComponentProperties> loaded = new LinkedHashMap<>();
+	protected void apply(Map<Identifier, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+		Map<Identifier, CannonComponentProperties> loaded = new LinkedHashMap<>();
 		int rejected = 0;
-		for (Map.Entry<ResourceLocation, JsonElement> file : files.entrySet()) {
+		for (Map.Entry<Identifier, JsonElement> file : files.entrySet()) {
 			try {
 				JsonObject root = GsonHelper.convertToJsonObject(file.getValue(), file.getKey().toString());
 				JsonObject values = GsonHelper.isObjectNode(root, "values")
@@ -37,7 +36,7 @@ public class CannonComponentReloadListener extends SimpleJsonResourceReloadListe
 						: root;
 				for (Map.Entry<String, JsonElement> entry : values.entrySet()) {
 					try {
-						ResourceLocation blockId = parseId(file.getKey(), entry.getKey());
+						Identifier blockId = parseId(file.getKey(), entry.getKey());
 						JsonObject object = GsonHelper.convertToJsonObject(entry.getValue(), entry.getKey());
 						double length = GsonHelper.getAsDouble(object, "length_m", 1.0D);
 						double velocityMultiplier = GsonHelper.getAsDouble(object, "velocity_multiplier", 1.0D);
@@ -59,9 +58,9 @@ public class CannonComponentReloadListener extends SimpleJsonResourceReloadListe
 		GoingBallistic.LOGGER.info("Loaded {} Going Ballistic cannon component entries{}", loaded.size(), rejected > 0 ? "; rejected " + rejected : "");
 	}
 
-	private static ResourceLocation parseId(ResourceLocation fileId, String rawId) {
+	private static Identifier parseId(Identifier fileId, String rawId) {
 		try {
-			return ResourceLocation.parse(rawId);
+			return Identifier.parse(rawId);
 		} catch (IllegalArgumentException ex) {
 			throw new JsonParseException("Invalid block id '" + rawId + "' in " + fileId, ex);
 		}

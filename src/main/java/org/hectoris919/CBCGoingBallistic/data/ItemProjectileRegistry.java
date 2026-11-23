@@ -1,7 +1,7 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -13,13 +13,13 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class ItemProjectileRegistry {
-	private static volatile Map<ResourceLocation, ResourceLocation> plainItemToProjectile = Map.of();
+	private static volatile Map<Identifier, Identifier> plainItemToProjectile = Map.of();
 	private static volatile List<Mapping> itemToProjectile = List.of();
 
 	private ItemProjectileRegistry() { }
 
 	static void replaceAll(List<Mapping> newMappings) {
-		Map<ResourceLocation, ResourceLocation> plain = new LinkedHashMap<>();
+		Map<Identifier, Identifier> plain = new LinkedHashMap<>();
 		List<Mapping> ordered = new ArrayList<>(newMappings);
 		for (Mapping mapping : ordered) {
 			if (mapping.selector().isPlainItemId()) plain.put(mapping.selector().itemId(), mapping.projectileId());
@@ -31,11 +31,11 @@ public final class ItemProjectileRegistry {
 		itemToProjectile = Collections.unmodifiableList(ordered);
 	}
 
-	public static Optional<ResourceLocation> getProjectileId(ResourceLocation itemId) {
+	public static Optional<Identifier> getProjectileId(Identifier itemId) {
 		return Optional.ofNullable(plainItemToProjectile.get(itemId));
 	}
 
-	public static Optional<ResourceLocation> getProjectileId(ItemStack stack, HolderLookup.Provider registries) {
+	public static Optional<Identifier> getProjectileId(ItemStack stack, HolderLookup.Provider registries) {
 		if (stack == null || stack.isEmpty()) return Optional.empty();
 		for (Mapping mapping : itemToProjectile) {
 			if (mapping.selector().matches(stack, registries)) return Optional.of(mapping.projectileId());
@@ -43,5 +43,5 @@ public final class ItemProjectileRegistry {
 		return Optional.empty();
 	}
 
-	public record Mapping(ItemStackSelector selector, ResourceLocation projectileId, int loadOrder) { }
+	public record Mapping(ItemStackSelector selector, Identifier projectileId, int loadOrder) { }
 }

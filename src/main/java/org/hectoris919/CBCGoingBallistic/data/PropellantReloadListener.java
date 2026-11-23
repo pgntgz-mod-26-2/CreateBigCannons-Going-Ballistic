@@ -1,18 +1,18 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.hectoris919.CBCGoingBallistic.GoingBallistic;
 import org.jetbrains.annotations.NotNull;
 
@@ -21,20 +21,19 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-public class PropellantReloadListener extends SimpleJsonResourceReloadListener {
-	private static final Gson GSON = new GsonBuilder().create();
+public class PropellantReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 	private static final String DIRECTORY = GoingBallistic.MODID + "/propellant_items";
 
-	public PropellantReloadListener() { super(GSON, DIRECTORY); }
-	public static void onAddReloadListeners(AddReloadListenerEvent event) { event.addListener(new PropellantReloadListener()); }
+	public PropellantReloadListener() { super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY)); }
+	public static void onAddReloadListeners(AddServerReloadListenersEvent event) { event.addListener(Identifier.fromNamespaceAndPath(GoingBallistic.MODID, "propellant_items"), new PropellantReloadListener()); }
 
 	@Override
-	protected void apply(java.util.Map<ResourceLocation, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+	protected void apply(java.util.Map<Identifier, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
 		List<PropellantRegistry.Entry> loaded = new ArrayList<>();
 		Set<String> seenSelectors = new LinkedHashSet<>();
 		int rejected = 0;
 		int loadOrder = 0;
-		for (java.util.Map.Entry<ResourceLocation, JsonElement> file : files.entrySet()) {
+		for (java.util.Map.Entry<Identifier, JsonElement> file : files.entrySet()) {
 			try {
 				JsonObject root = GsonHelper.convertToJsonObject(file.getValue(), file.getKey().toString());
 				JsonObject values = GsonHelper.isObjectNode(root, "values") ? GsonHelper.getAsJsonObject(root, "values") : root;
@@ -76,7 +75,7 @@ public class PropellantReloadListener extends SimpleJsonResourceReloadListener {
 		return object.has(key) ? GsonHelper.getAsDouble(object, key) : null;
 	}
 
-	private static ItemStackSelector parseSelector(ResourceLocation fileId, String rawSelector) throws CommandSyntaxException {
+	private static ItemStackSelector parseSelector(Identifier fileId, String rawSelector) throws CommandSyntaxException {
 		try {
 			return ItemStackSelector.parse(rawSelector);
 		} catch (IllegalArgumentException ex) {

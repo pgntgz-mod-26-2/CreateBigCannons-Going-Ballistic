@@ -1,7 +1,7 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -13,13 +13,13 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class PropellantRegistry {
-	private static volatile Map<ResourceLocation, PropellantProperties> plainPropellants = Map.of();
+	private static volatile Map<Identifier, PropellantProperties> plainPropellants = Map.of();
 	private static volatile List<Entry> propellants = List.of();
 
 	private PropellantRegistry() { }
 
 	static void replaceAll(List<Entry> newPropellants) {
-		Map<ResourceLocation, PropellantProperties> plain = new LinkedHashMap<>();
+		Map<Identifier, PropellantProperties> plain = new LinkedHashMap<>();
 		List<Entry> ordered = new ArrayList<>(newPropellants);
 		for (Entry entry : ordered) {
 			if (entry.selector().isPlainItemId()) plain.put(entry.selector().itemId(), entry.properties());
@@ -31,7 +31,7 @@ public final class PropellantRegistry {
 		propellants = Collections.unmodifiableList(ordered);
 	}
 
-	public static Optional<PropellantProperties> get(ResourceLocation itemId) {
+	public static Optional<PropellantProperties> get(Identifier itemId) {
 		return Optional.ofNullable(plainPropellants.get(itemId));
 	}
 

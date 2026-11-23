@@ -6,12 +6,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import rbasamoyai.createbigcannons.cannons.big_cannons.IBigCannonBlockEntity;
 import rbasamoyai.createbigcannons.munitions.big_cannon.AbstractBigCannonProjectile;
@@ -114,7 +117,7 @@ public final class BallisticProjectileHelper {
 		if (!(cannon.presentBlockEntities.get(projectilePos) instanceof IBigCannonBlockEntity firstEntity)) return null;
 		StructureBlockInfo first = firstEntity.cannonBehavior().block();
 		if (!(first.state().getBlock() instanceof ProjectileBlock<?> projectileBlock)) return null;
-		ResourceLocation projectileId = BuiltInRegistries.ENTITY_TYPE.getKey(projectileBlock.getAssociatedEntityType());
+		Identifier projectileId = BuiltInRegistries.ENTITY_TYPE.getKey(projectileBlock.getAssociatedEntityType());
 		ProjectileMassProperties properties = ProjectileMassRegistry.getProperties(projectileId).orElse(null);
 		double massKg = properties == null ? BallisticsParameterRegistry.projectileMassFallback() : properties.massKg();
 		AbstractBigCannonProjectile previewProjectile = null;
@@ -203,8 +206,8 @@ public final class BallisticProjectileHelper {
 			ItemStack projectileStack = ammo.getItem() instanceof AutocannonCartridgeItem
 					? AutocannonCartridgeItem.getProjectileStack(ammo) : ammo;
 			if (projectileStack.isEmpty()) projectileStack = ammo;
-			ResourceLocation projectileItemId = BuiltInRegistries.ITEM.getKey(projectileStack.getItem());
-			Optional<ResourceLocation> projectileId = ItemProjectileRegistry.getProjectileId(projectileStack, level.registryAccess())
+			Identifier projectileItemId = BuiltInRegistries.ITEM.getKey(projectileStack.getItem());
+			Optional<Identifier> projectileId = ItemProjectileRegistry.getProjectileId(projectileStack, level.registryAccess())
 					.or(() -> ItemProjectileRegistry.getProjectileId(projectileItemId));
 			ProjectileMassProperties properties = projectileId.flatMap(ProjectileMassRegistry::getProperties).orElse(null);
 			AbstractAutocannonProjectile projectile = null;
@@ -358,7 +361,7 @@ public final class BallisticProjectileHelper {
 		try {
 			ItemStack extractedStack = propellant.getExtractedItem(info, capture.registries);
 			if (extractedStack != null && !extractedStack.isEmpty()) {
-				ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(extractedStack.getItem());
+				Identifier itemId = BuiltInRegistries.ITEM.getKey(extractedStack.getItem());
 				PropellantProperties properties = PropellantRegistry.get(extractedStack, capture.registries)
 						.or(() -> PropellantRegistry.get(itemId))
 						.orElse(null);
@@ -394,7 +397,7 @@ public final class BallisticProjectileHelper {
 		try {
 			ItemStack extractedStack = propellant.getExtractedItem(info, capture.registries);
 			if (extractedStack == null || extractedStack.isEmpty()) return;
-			ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(extractedStack.getItem());
+			Identifier itemId = BuiltInRegistries.ITEM.getKey(extractedStack.getItem());
 			PropellantProperties properties = PropellantRegistry.get(extractedStack, capture.registries)
 					.or(() -> PropellantRegistry.get(itemId)).orElse(null);
 			if (properties == null || (properties.kind() != PropellantProperties.PropellantKind.BIG_CANNON_CHARGE
@@ -464,7 +467,7 @@ public final class BallisticProjectileHelper {
 	}
 
 	public static ProjectileMassProperties getProjectileMassProperties(Entity projectile) {
-		ResourceLocation projectileId = getProjectileId(projectile);
+		Identifier projectileId = getProjectileId(projectile);
 		if (projectileId == null) return null;
 		return ProjectileMassRegistry.getProperties(projectileId).orElse(null);
 	}
@@ -482,7 +485,7 @@ public final class BallisticProjectileHelper {
 		GoingBallisticShotData shotData = getShotData(projectile);
 		if (shotData != null && shotData.hasProjectileMass()) return shotData.projectileMassKg();
 
-		ResourceLocation projectileId = getProjectileId(projectile);
+		Identifier projectileId = getProjectileId(projectile);
 		ProjectileMassProperties properties = ProjectileMassRegistry.getProperties(projectileId).orElse(null);
 		if (properties == null) {
 			if (Config.debugBallistics()) GoingBallistic.LOGGER.info("[Going Ballistic] No mass entry for {}; using fallback {} kg", projectileId, fallbackMassKg);
@@ -506,7 +509,7 @@ public final class BallisticProjectileHelper {
 		return properties.massWithFluid(payload.fillFraction(), payload.fluidDensityKgPerM3());
 	}
 
-	public static ResourceLocation getProjectileId(Entity projectile) {
+	public static Identifier getProjectileId(Entity projectile) {
 		if (projectile == null) return null;
 		return BuiltInRegistries.ENTITY_TYPE.getKey(projectile.getType());
 	}
@@ -526,7 +529,7 @@ public final class BallisticProjectileHelper {
 			StructureBlockInfo blockInfo = blocks.get(pos);
 			if (blockInfo == null) break;
 
-			ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(blockInfo.state().getBlock());
+			Identifier blockId = BuiltInRegistries.BLOCK.getKey(blockInfo.state().getBlock());
 			CannonComponentProperties component = CannonComponentRegistry.get(blockId).orElse(CannonComponentProperties.normalBarrel());
 			lengthMeters += component.lengthMeters();
 			velocityMultiplier *= component.velocityMultiplier();
@@ -544,7 +547,9 @@ public final class BallisticProjectileHelper {
 	private static double tryReadContainedProjectileMass(Entity projectile, ProjectileMassProperties properties) {
 		if (projectile == null) return -1.0D;
 		try {
-			CompoundTag tag = projectile.saveWithoutId(new CompoundTag());
+			TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, projectile.registryAccess());
+			projectile.saveWithoutId(output);
+			CompoundTag tag = output.buildResult();
 			ListTag childList = getCompoundListAtPath(tag, properties.childItemListPath());
 			if (childList == null || childList.isEmpty()) return 0.0D;
 
@@ -552,7 +557,7 @@ public final class BallisticProjectileHelper {
 			double childMass = 0.0D;
 			int maxChildren = properties.maxContainedProjectiles() > 0 ? properties.maxContainedProjectiles() : childList.size();
 			for (int i = 0; i < childList.size() && i < maxChildren; ++i) {
-				CompoundTag childTag = childList.getCompound(i);
+				CompoundTag childTag = childList.getCompoundOrEmpty(i);
 				ItemStack childStack = parseItemStack(registries, childTag);
 				if (childStack.isEmpty()) {
 					childMass += properties.childFallbackMassKg();
@@ -567,10 +572,10 @@ public final class BallisticProjectileHelper {
 		}
 	}
 
-	public static double getProjectileItemMassKg(ItemStack stack, HolderLookup.Provider registries, double fallbackMassKg, boolean allowRecursiveContainers, Set<ResourceLocation> visitedProjectiles) {
+	public static double getProjectileItemMassKg(ItemStack stack, HolderLookup.Provider registries, double fallbackMassKg, boolean allowRecursiveContainers, Set<Identifier> visitedProjectiles) {
 		if (stack == null || stack.isEmpty()) return 0.0D;
-		ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-		Optional<ResourceLocation> projectileId = ItemProjectileRegistry.getProjectileId(stack, registries).or(() -> ItemProjectileRegistry.getProjectileId(itemId));
+		Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+		Optional<Identifier> projectileId = ItemProjectileRegistry.getProjectileId(stack, registries).or(() -> ItemProjectileRegistry.getProjectileId(itemId));
 		if (projectileId.isEmpty()) return fallbackMassKg;
 		ProjectileMassProperties properties = ProjectileMassRegistry.getProperties(projectileId.get()).orElse(null);
 		if (properties == null) return fallbackMassKg;
@@ -597,8 +602,8 @@ public final class BallisticProjectileHelper {
 
 	public static GoingBallisticShotData buildShotDataFromAutocannonAmmoStack(ItemStack firedStack, HolderLookup.Provider registries) {
 		if (firedStack == null || firedStack.isEmpty()) return null;
-		ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(firedStack.getItem());
-		Optional<ResourceLocation> projectileId = ItemProjectileRegistry.getProjectileId(firedStack, registries)
+		Identifier itemId = BuiltInRegistries.ITEM.getKey(firedStack.getItem());
+		Optional<Identifier> projectileId = ItemProjectileRegistry.getProjectileId(firedStack, registries)
 				.or(() -> ItemProjectileRegistry.getProjectileId(itemId));
 
 		ItemStack projectileStack = ItemStack.EMPTY;
@@ -606,7 +611,7 @@ public final class BallisticProjectileHelper {
 			try {
 				projectileStack = AutocannonCartridgeItem.getProjectileStack(firedStack);
 				if (projectileId.isEmpty() && !projectileStack.isEmpty()) {
-					ResourceLocation projectileItemId = BuiltInRegistries.ITEM.getKey(projectileStack.getItem());
+					Identifier projectileItemId = BuiltInRegistries.ITEM.getKey(projectileStack.getItem());
 					projectileId = ItemProjectileRegistry.getProjectileId(projectileStack, registries)
 							.or(() -> ItemProjectileRegistry.getProjectileId(projectileItemId));
 				}
@@ -647,7 +652,7 @@ public final class BallisticProjectileHelper {
 		return new GoingBallisticShotData(projectileMassKg, powderMassKg, chargeLengthMeters, velocityMultiplier);
 	}
 
-	private static double tryReadContainedProjectileMass(ItemStack stack, HolderLookup.Provider registries, ProjectileMassProperties properties, boolean allowRecursiveContainers, Set<ResourceLocation> visitedProjectiles) {
+	private static double tryReadContainedProjectileMass(ItemStack stack, HolderLookup.Provider registries, ProjectileMassProperties properties, boolean allowRecursiveContainers, Set<Identifier> visitedProjectiles) {
 		try {
 			CustomData customData = stack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, CustomData.EMPTY);
 			CompoundTag tag = customData.copyTag();
@@ -656,7 +661,7 @@ public final class BallisticProjectileHelper {
 			double childMass = 0.0D;
 			int maxChildren = properties.maxContainedProjectiles() > 0 ? properties.maxContainedProjectiles() : childList.size();
 			for (int i = 0; i < childList.size() && i < maxChildren; ++i) {
-				ItemStack childStack = parseItemStack(registries, childList.getCompound(i));
+				ItemStack childStack = parseItemStack(registries, childList.getCompoundOrEmpty(i));
 				childMass += childStack.isEmpty()
 						? properties.childFallbackMassKg()
 						: getProjectileItemMassKg(childStack, registries, properties.childFallbackMassKg(), allowRecursiveContainers, visitedProjectiles);
@@ -676,21 +681,23 @@ public final class BallisticProjectileHelper {
 			String part = parts[i];
 			if (part.isBlank()) continue;
 			if (i == parts.length - 1) {
-				return current.contains(part, Tag.TAG_LIST) ? current.getList(part, Tag.TAG_COMPOUND) : null;
+				return current.getList(part).orElse(null);
 			}
-			if (!current.contains(part, Tag.TAG_COMPOUND)) return null;
-			current = current.getCompound(part);
+			current = current.getCompound(part).orElse(null);
+			if (current == null) return null;
 		}
 		return null;
 	}
 
 	private static ItemStack parseItemStack(HolderLookup.Provider registries, CompoundTag tag) {
 		if (tag == null || tag.isEmpty() || registries == null) return ItemStack.EMPTY;
-		ItemStack direct = ItemStack.parseOptional(registries, tag);
+		var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+		ItemStack direct = ItemStack.OPTIONAL_CODEC.parse(ops, tag).result().orElse(ItemStack.EMPTY);
 		if (!direct.isEmpty()) return direct;
 		for (String nestedKey : new String[] { "Item", "item", "Stack", "stack" }) {
-			if (tag.contains(nestedKey, Tag.TAG_COMPOUND)) {
-				ItemStack nested = ItemStack.parseOptional(registries, tag.getCompound(nestedKey));
+			Optional<CompoundTag> nestedTag = tag.getCompound(nestedKey);
+			if (nestedTag.isPresent()) {
+				ItemStack nested = ItemStack.OPTIONAL_CODEC.parse(ops, nestedTag.get()).result().orElse(ItemStack.EMPTY);
 				if (!nested.isEmpty()) return nested;
 			}
 		}
@@ -702,7 +709,7 @@ public final class BallisticProjectileHelper {
 			CustomData data = stack.getOrDefault(CBCDataComponents.FLUID_CONTENT, CustomData.EMPTY);
 			if (data.isEmpty() || registries == null) return new FluidPayload(0.0D, 1000.0D);
 			FluidTank tank = new FluidTank((int) DEFAULT_FLUID_CONTAINER_CAPACITY_MB);
-			tank.readFromNBT(registries, data.copyTag());
+			tank.deserialize(TagValueInput.create(ProblemReporter.DISCARDING, registries, data.copyTag()));
 			FluidStack fluidStack = tank.getFluid();
 			if (fluidStack.isEmpty()) return new FluidPayload(0.0D, 1000.0D);
 			double fillFraction = Math.max(0.0D, Math.min(1.0D, fluidStack.getAmount() / DEFAULT_FLUID_CONTAINER_CAPACITY_MB));

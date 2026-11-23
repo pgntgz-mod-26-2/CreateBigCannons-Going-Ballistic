@@ -78,7 +78,7 @@ public abstract class AbstractCannonProjectileBlockDamageMixin extends AbstractC
 				surfaceImpact,
 				canBounce,
 				unbreakable,
-				!this.level().isClientSide,
+				!this.level().isClientSide(),
 				CBCConfigs.server().munitions.baseProjectileBounceChance.getF(),
 				bounceRoll
 		);
@@ -91,7 +91,7 @@ public abstract class AbstractCannonProjectileBlockDamageMixin extends AbstractC
 
 		state.onProjectileHit(this.level(), state, blockHitResult, this);
 
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			boolean bounced = outcome == ImpactResult.KinematicOutcome.BOUNCE;
 			Vec3 effectNormal;
 			if (bounced) {
@@ -128,7 +128,7 @@ public abstract class AbstractCannonProjectileBlockDamageMixin extends AbstractC
 		} else {
 			if (outcome == ImpactResult.KinematicOutcome.STOP) {
 				this.setProjectileMass(0.0F);
-				if (!this.level().isClientSide) this.impactPos = pos;
+				if (!this.level().isClientSide()) this.impactPos = pos;
 			} else {
 				this.setProjectileMass(Math.max(initialDurabilityMass - impact.durabilityPenalty() / 2.0F, 0.0F));
 			}
@@ -137,7 +137,7 @@ public abstract class AbstractCannonProjectileBlockDamageMixin extends AbstractC
 					? curVel.normalize()
 					: normal.reverse();
 			Vec3 spallLoc = hitLoc.add(spallDirection.scale(2.0D));
-			if (!this.level().isClientSide) {
+			if (!this.level().isClientSide()) {
 				ImpactExplosion explosion = new ImpactExplosion(
 						this.level(),
 						this,
@@ -152,7 +152,7 @@ public abstract class AbstractCannonProjectileBlockDamageMixin extends AbstractC
 				CreateBigCannons.handleCustomExplosion(this.level(), explosion);
 			}
 			SoundType sound = state.getSoundType(this.level(), pos, null);
-			if (!this.level().isClientSide) {
+			if (!this.level().isClientSide()) {
 				this.level().playSound(null, spallLoc.x, spallLoc.y, spallLoc.z, sound.getBreakSound(), SoundSource.BLOCKS, sound.getVolume(), sound.getPitch());
 			}
 		}

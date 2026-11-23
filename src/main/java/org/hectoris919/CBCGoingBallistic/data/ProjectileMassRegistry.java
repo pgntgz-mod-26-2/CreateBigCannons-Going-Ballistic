@@ -1,6 +1,6 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -8,15 +8,15 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class ProjectileMassRegistry {
-	private static volatile Map<ResourceLocation, ProjectileMassProperties> projectileMasses = Map.of();
+	private static volatile Map<Identifier, ProjectileMassProperties> projectileMasses = Map.of();
 
 	private ProjectileMassRegistry() { }
 
-	static void replaceAll(Map<ResourceLocation, ProjectileMassProperties> newMasses) {
+	static void replaceAll(Map<Identifier, ProjectileMassProperties> newMasses) {
 		projectileMasses = Collections.unmodifiableMap(new LinkedHashMap<>(newMasses));
 	}
 
-	public static Optional<ProjectileMassProperties> getProperties(ResourceLocation projectileId) {
+	public static Optional<ProjectileMassProperties> getProperties(Identifier projectileId) {
 		return Optional.ofNullable(projectileMasses.get(projectileId));
 	}
 }

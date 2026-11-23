@@ -1,7 +1,7 @@
 package org.hectoris919.CBCGoingBallistic.client;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,14 +12,14 @@ import org.hectoris919.CBCGoingBallistic.GoingBallistic;
 import java.util.List;
 import java.util.Locale;
 
-@EventBusSubscriber(modid = GoingBallistic.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = GoingBallistic.MODID, value = Dist.CLIENT)
 public final class GoingBallisticClientTooltipEvents {
 	private GoingBallisticClientTooltipEvents() { }
 
 	@SubscribeEvent
 	public static void onItemTooltip(ItemTooltipEvent event) {
 		List<Component> tooltip = event.getToolTip();
-		boolean shiftDown = Screen.hasShiftDown();
+		boolean shiftDown = Minecraft.getInstance().hasShiftDown();
 
 		appendShiftHintIfNeeded(event, tooltip, shiftDown);
 

@@ -7,7 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import org.hectoris919.CBCGoingBallistic.GoingBallistic;
 
-@EventBusSubscriber(modid = GoingBallistic.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = GoingBallistic.MODID, value = Dist.CLIENT)
 public final class GoingBallisticPonderClient {
 	private GoingBallisticPonderClient() { }
 

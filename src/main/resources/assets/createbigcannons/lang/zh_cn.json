@@ -1,0 +1,5 @@
+{
+  "block.createbigcannons.mortar_stone.tooltip.maximumCharges": "最大安全发射药",
+  "block.createbigcannons.mortar_stone.tooltip.maximumCharges.value": "该迫击炮石弹最多可使用 _3_ 份发射药发射",
+  "block.createbigcannons.mortar_stone.tooltip.summary": "命中时剧烈_爆炸_的重型石弹。比其他炮弹_飞得更远_，适合摧毁_城墙和工事_。_无法安装引信与主动引爆_。装药过多时会在炮膛内_碎裂_。"
+}

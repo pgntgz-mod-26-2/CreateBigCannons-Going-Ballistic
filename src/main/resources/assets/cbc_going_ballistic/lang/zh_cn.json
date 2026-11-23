@@ -1,0 +1,9 @@
+{
+  "modmenu.nameTranslation.cbc_going_ballistic": "机械动力火炮：弹道射程优化",
+  "tooltip.cbc_going_ballistic.hold_shift_for_summary": "按住 [Shift] 查看详情",
+  "tooltip.cbc_going_ballistic.summary_header": "Going Ballistic 参数：",
+  "tooltip.cbc_going_ballistic.projectile_mass": "弹丸质量：%s",
+  "tooltip.cbc_going_ballistic.safe_charge_equivalents": "装药上限：最多 %s 份发射药",
+  "tooltip.cbc_going_ballistic.chemical_energy": "发射药化学能：%s",
+  "tooltip.cbc_going_ballistic.powder_mass": "黑火药等效质量：%s"
+}

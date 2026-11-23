@@ -1,17 +1,17 @@
 package org.hectoris919.CBCGoingBallistic.data;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.hectoris919.CBCGoingBallistic.GoingBallistic;
 import org.jetbrains.annotations.NotNull;
 
@@ -21,20 +21,19 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListener {
-	private static final Gson GSON = new GsonBuilder().create();
+public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
 	private static final String DIRECTORY = GoingBallistic.MODID + "/projectile_masses";
 
-	public ProjectileMassReloadListener() { super(GSON, DIRECTORY); }
+	public ProjectileMassReloadListener() { super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY)); }
 
-	public static void onAddReloadListeners(AddReloadListenerEvent event) { event.addListener(new ProjectileMassReloadListener()); }
+	public static void onAddReloadListeners(AddServerReloadListenersEvent event) { event.addListener(Identifier.fromNamespaceAndPath(GoingBallistic.MODID, "projectile_masses"), new ProjectileMassReloadListener()); }
 
 	@Override
-	protected void apply(Map<ResourceLocation, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
-		Map<ResourceLocation, RawEntry> rawEntries = new LinkedHashMap<>();
+	protected void apply(Map<Identifier, JsonElement> files, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+		Map<Identifier, RawEntry> rawEntries = new LinkedHashMap<>();
 		int rejected = 0;
 
-		for (Map.Entry<ResourceLocation, JsonElement> file : files.entrySet()) {
+		for (Map.Entry<Identifier, JsonElement> file : files.entrySet()) {
 			try {
 				JsonObject root = GsonHelper.convertToJsonObject(file.getValue(), file.getKey().toString());
 				if (GsonHelper.isObjectNode(root, "values")) {
@@ -50,8 +49,8 @@ public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListen
 			}
 		}
 
-		Map<ResourceLocation, ProjectileMassProperties> loaded = new LinkedHashMap<>();
-		for (ResourceLocation projectileId : rawEntries.keySet()) {
+		Map<Identifier, ProjectileMassProperties> loaded = new LinkedHashMap<>();
+		for (Identifier projectileId : rawEntries.keySet()) {
 			Optional<ProjectileMassProperties> properties = resolve(projectileId, rawEntries, loaded, new HashSet<>());
 			if (properties.isEmpty()) ++rejected;
 		}
@@ -64,11 +63,11 @@ public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListen
 		}
 	}
 
-	private static int parseValuesObject(ResourceLocation fileId, JsonObject values, Map<ResourceLocation, RawEntry> rawEntries) {
+	private static int parseValuesObject(Identifier fileId, JsonObject values, Map<Identifier, RawEntry> rawEntries) {
 		int rejected = 0;
 		for (Map.Entry<String, JsonElement> entry : values.entrySet()) {
 			try {
-				ResourceLocation projectileId = parseProjectileId(fileId, entry.getKey());
+				Identifier projectileId = parseProjectileId(fileId, entry.getKey());
 				JsonObject value = GsonHelper.convertToJsonObject(entry.getValue(), entry.getKey());
 				putRawEntry(fileId, projectileId, value, rawEntries);
 			} catch (IllegalArgumentException | JsonParseException ex) {
@@ -79,13 +78,13 @@ public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListen
 		return rejected;
 	}
 
-	private static int parseSingleObject(ResourceLocation fileId, JsonObject root, Map<ResourceLocation, RawEntry> rawEntries) {
-		ResourceLocation projectileId = parseProjectileId(fileId, GsonHelper.getAsString(root, "projectile"));
+	private static int parseSingleObject(Identifier fileId, JsonObject root, Map<Identifier, RawEntry> rawEntries) {
+		Identifier projectileId = parseProjectileId(fileId, GsonHelper.getAsString(root, "projectile"));
 		putRawEntry(fileId, projectileId, root, rawEntries);
 		return 0;
 	}
 
-	private static void putRawEntry(ResourceLocation fileId, ResourceLocation projectileId, JsonObject value, Map<ResourceLocation, RawEntry> rawEntries) {
+	private static void putRawEntry(Identifier fileId, Identifier projectileId, JsonObject value, Map<Identifier, RawEntry> rawEntries) {
 		try {
 			if (BuiltInRegistries.ENTITY_TYPE.getOptional(projectileId).isEmpty()) {
 				GoingBallistic.LOGGER.warn("Projectile mass entry {} in {} does not currently match a registered entity type. Loading it anyway for optional addon compatibility.", projectileId, fileId);
@@ -95,7 +94,7 @@ public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListen
 		if (previous != null) GoingBallistic.LOGGER.warn("Projectile mass entry {} in {} overrides an earlier entry in {}", projectileId, fileId, previous.fileId());
 	}
 
-	private static Optional<ProjectileMassProperties> resolve(ResourceLocation projectileId, Map<ResourceLocation, RawEntry> rawEntries, Map<ResourceLocation, ProjectileMassProperties> loaded, Set<ResourceLocation> resolving) {
+	private static Optional<ProjectileMassProperties> resolve(Identifier projectileId, Map<Identifier, RawEntry> rawEntries, Map<Identifier, ProjectileMassProperties> loaded, Set<Identifier> resolving) {
 		ProjectileMassProperties alreadyLoaded = loaded.get(projectileId);
 		if (alreadyLoaded != null) return Optional.of(alreadyLoaded);
 
@@ -112,7 +111,7 @@ public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListen
 		return parsed;
 	}
 
-	private static Optional<ProjectileMassProperties> parseProperties(ResourceLocation fileId, ResourceLocation projectileId, JsonObject json, Map<ResourceLocation, RawEntry> rawEntries, Map<ResourceLocation, ProjectileMassProperties> loaded, Set<ResourceLocation> resolving) {
+	private static Optional<ProjectileMassProperties> parseProperties(Identifier fileId, Identifier projectileId, JsonObject json, Map<Identifier, RawEntry> rawEntries, Map<Identifier, ProjectileMassProperties> loaded, Set<Identifier> resolving) {
 		Double autocannonPowderMassKg = readOptionalPositive(fileId, projectileId, json, "autocannon_powder_mass");
 		Double autocannonChargeLengthMeters = readOptionalPositive(fileId, projectileId, json, "autocannon_charge_length");
 		Double autocannonVelocityMultiplier = readOptionalPositive(fileId, projectileId, json, "autocannon_velocity_multiplier");
@@ -121,7 +120,7 @@ public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListen
 		double massOffset = GsonHelper.getAsDouble(json, "mass_offset", 0.0D);
 
 		if (GsonHelper.isStringValue(json, "copy")) {
-			ResourceLocation copiedId = parseProjectileId(fileId, GsonHelper.getAsString(json, "copy"));
+			Identifier copiedId = parseProjectileId(fileId, GsonHelper.getAsString(json, "copy"));
 			ProjectileMassProperties copied = loaded.get(copiedId);
 			if (copied == null) copied = resolve(copiedId, rawEntries, loaded, resolving).orElse(null);
 			if (copied == null) {
@@ -163,27 +162,27 @@ public class ProjectileMassReloadListener extends SimpleJsonResourceReloadListen
 		return Optional.of(base.withMassModifiers(massMultiplier, massOffset).withLaunchOverrides(autocannonPowderMassKg, autocannonChargeLengthMeters, autocannonVelocityMultiplier, maxSafeChargeEquivalents));
 	}
 
-	private static ResourceLocation parseProjectileId(ResourceLocation fileId, String rawId) {
+	private static Identifier parseProjectileId(Identifier fileId, String rawId) {
 		try {
-			return ResourceLocation.parse(rawId);
+			return Identifier.parse(rawId);
 		} catch (IllegalArgumentException ex) {
 			throw new JsonParseException("Invalid projectile id '" + rawId + "' in " + fileId, ex);
 		}
 	}
 
-	private static Double readOptionalPositive(ResourceLocation fileId, ResourceLocation projectileId, JsonObject json, String key) {
+	private static Double readOptionalPositive(Identifier fileId, Identifier projectileId, JsonObject json, String key) {
 		if (!json.has(key)) return null;
 		double value = GsonHelper.getAsDouble(json, key);
 		if (isNegativeOrInfinite(fileId, projectileId, key, value) || value <= 0.0D) return null;
 		return value;
 	}
 
-	private static boolean isNegativeOrInfinite(ResourceLocation fileId, ResourceLocation projectileId, String key, double value) {
+	private static boolean isNegativeOrInfinite(Identifier fileId, Identifier projectileId, String key, double value) {
 		if (!Double.isFinite(value) || value < 0.0D) {
 			GoingBallistic.LOGGER.warn("Ignoring projectile mass entry {} in {} because {}={} is not non-negative and finite", projectileId, fileId, key, value);
 		}
 		return !Double.isFinite(value) || value < 0.0D;
 	}
 
-	private record RawEntry(ResourceLocation fileId, JsonObject json) { }
+	private record RawEntry(Identifier fileId, JsonObject json) { }
 }

@@ -1,7 +1,7 @@
 package org.hectoris919.CBCGoingBallistic.mixin;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import org.hectoris919.CBCGoingBallistic.Config;
 import org.hectoris919.CBCGoingBallistic.data.ProjectileMassProperties;
@@ -23,7 +23,7 @@ public abstract class MortarStoneProjectileMixin {
 		if (Config.disableRealisticBallistics()) return;
 
 		Entity self = (Entity) (Object) this;
-		ResourceLocation projectileId = BuiltInRegistries.ENTITY_TYPE.getKey(self.getType());
+		Identifier projectileId = BuiltInRegistries.ENTITY_TYPE.getKey(self.getType());
 		ProjectileMassProperties properties = ProjectileMassRegistry.getProperties(projectileId).orElse(null);
 		if (properties == null || properties.maxSafeChargeEquivalentsOptional().isEmpty()) return;
 

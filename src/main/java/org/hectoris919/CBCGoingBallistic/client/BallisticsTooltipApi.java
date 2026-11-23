@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import org.hectoris919.CBCGoingBallistic.GoingBallistic;
@@ -26,11 +26,11 @@ import java.util.Locale;
 import java.util.Optional;
 
 public final class BallisticsTooltipApi {
-	private static final ResourceLocation BIG_CARTRIDGE = ResourceLocation.parse("createbigcannons:big_cartridge");
-	private static final ResourceLocation FILLED_BIG_CARTRIDGE = ResourceLocation.parse("createbigcannons:filled_big_cartridge");
-	private static final ResourceLocation AUTOCANNON_CARTRIDGE = ResourceLocation.parse("createbigcannons:autocannon_cartridge");
-	private static final ResourceLocation FILLED_AUTOCANNON_CARTRIDGE = ResourceLocation.parse("createbigcannons:filled_autocannon_cartridge");
-	private static final ResourceLocation MACHINE_GUN_BULLET = ResourceLocation.parse("createbigcannons:machine_gun_bullet");
+	private static final Identifier BIG_CARTRIDGE = Identifier.parse("createbigcannons:big_cartridge");
+	private static final Identifier FILLED_BIG_CARTRIDGE = Identifier.parse("createbigcannons:filled_big_cartridge");
+	private static final Identifier AUTOCANNON_CARTRIDGE = Identifier.parse("createbigcannons:autocannon_cartridge");
+	private static final Identifier FILLED_AUTOCANNON_CARTRIDGE = Identifier.parse("createbigcannons:filled_autocannon_cartridge");
+	private static final Identifier MACHINE_GUN_BULLET = Identifier.parse("createbigcannons:machine_gun_bullet");
 
 	private BallisticsTooltipApi() { }
 
@@ -40,16 +40,16 @@ public final class BallisticsTooltipApi {
 
 	public static boolean hasGoingBallisticTooltip(ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return false;
-		ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+		Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		return getProjectileId(stack, itemId).isPresent() || getPropellantTooltipData(stack, itemId, null) != null;
 	}
 
 	public static void appendGoingBallisticTooltip(ItemStack stack, List<Component> tooltip) {
 		if (stack == null || stack.isEmpty()) return;
 
-		ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+		Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		boolean headerAdded = false;
-		Optional<ResourceLocation> projectileId = getProjectileId(stack, itemId);
+		Optional<Identifier> projectileId = getProjectileId(stack, itemId);
 		if (projectileId.isPresent()) {
 			ProjectileMassProperties properties = ProjectileMassRegistry.getProperties(projectileId.get()).orElse(null);
 			if (properties != null) {
@@ -67,8 +67,8 @@ public final class BallisticsTooltipApi {
 		}
 	}
 
-	private static Optional<ResourceLocation> getProjectileId(ItemStack stack, ResourceLocation itemId) {
-		Optional<ResourceLocation> mapped = ItemProjectileRegistry.getProjectileId(stack, registryAccess());
+	private static Optional<Identifier> getProjectileId(ItemStack stack, Identifier itemId) {
+		Optional<Identifier> mapped = ItemProjectileRegistry.getProjectileId(stack, registryAccess());
 		if (mapped.isPresent()) return mapped;
 
 		mapped = ItemProjectileRegistry.getProjectileId(itemId);
@@ -77,7 +77,7 @@ public final class BallisticsTooltipApi {
 		if (stack.getItem() instanceof AutocannonRoundItem roundItem) {
 			try {
 				EntityType<?> entityType = roundItem.getEntityType(stack);
-				ResourceLocation entityId = entityType == null
+				Identifier entityId = entityType == null
 						? null
 						: BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
 				return entityId == null
@@ -116,7 +116,7 @@ public final class BallisticsTooltipApi {
 		addIndentedLine(tooltip, Component.translatable("tooltip.cbc_going_ballistic.safe_charge_equivalents", formatNumber(safeCharges)), ChatFormatting.GRAY);
 	}
 
-	private static PropellantTooltipData getPropellantTooltipData(ItemStack stack, ResourceLocation itemId, ResourceLocation projectileId) {
+	private static PropellantTooltipData getPropellantTooltipData(ItemStack stack, Identifier itemId, Identifier projectileId) {
 		PropellantProperties propellant = PropellantRegistry.get(stack, registryAccess()).orElseGet(() -> PropellantRegistry.get(itemId).orElse(null));
 		if (propellant != null) {
 			double powderMassKg = resolvePowderMass(stack, itemId, propellant);
@@ -140,7 +140,7 @@ public final class BallisticsTooltipApi {
 		return null;
 	}
 
-	private static double resolvePowderMass(ItemStack stack, ResourceLocation projectileId, PropellantProperties propellant) {
+	private static double resolvePowderMass(ItemStack stack, Identifier projectileId, PropellantProperties propellant) {
 		if (propellant.kind() == PropellantProperties.PropellantKind.BIG_CANNON_CARTRIDGE) {
 			return propellant.resolvedNitropowderMassKg(PropellantProperties.nitropowderFillFraction(stack.getOrDefault(CBCDataComponents.POWER, 0)));
 		}
@@ -156,7 +156,7 @@ public final class BallisticsTooltipApi {
 		return propellant.resolvedPowderMassKg();
 	}
 
-	private static double getAutocannonPowderMassForProjectile(ResourceLocation projectileId) {
+	private static double getAutocannonPowderMassForProjectile(Identifier projectileId) {
 		ProjectileMassProperties properties = projectileId == null
 				? null
 				: ProjectileMassRegistry.getProperties(projectileId).orElse(null);
